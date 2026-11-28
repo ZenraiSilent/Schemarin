@@ -1,0 +1,19 @@
+﻿__pycache__/
+*.pyc
+.pytest_cache/
+.vault/cache/
+.schemarin/
+History Chat/
+export_subgraph.md
+export_graph.svg
+export_graph.html
+.agents/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.v1/
+run.bat
+.env
+.env.*
