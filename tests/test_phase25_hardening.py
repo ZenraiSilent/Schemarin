@@ -233,11 +233,12 @@ def test_history_rollback_missing_snapshot_and_crlf_and_restore_edge_cases(tmp_p
 # ---------------------------------------------------------------------------
 
 def test_refactor_crlf_unlink_rollback_undo_collision_and_yaml_links(tmp_path: Path):
+    assert ref._rewrite_frontmatter_id("id:\ntitle: Old\n", "con_new") == ("id: con_new\ntitle: Old\n", True)
+    assert ref._rewrite_frontmatter_id("id:   con_old\n", "con_new") == ("id:   con_new\n", True)
     vdir = tmp_path / "vault"
     vdir.mkdir()
-    (vdir / "con_old.md").write_text(
-        "---\r\nid:\r\ntitle: Old\r\n---\r\n- [c1] Claim in CRLF (active, conf: 0.8)\r\n",
-        encoding="utf-8",
+    (vdir / "con_old.md").write_bytes(
+        b"---\r\nid:\r\ntitle: Old\r\n---\r\n- [c1] Claim in CRLF (active, conf: 0.8)\r\n"
     )
     (vdir / "con_ref.md").write_text(
         "---\n"

@@ -230,8 +230,11 @@ def _rewrite_frontmatter_id(fm_body: str, new_id: str) -> tuple[str, bool]:
     for line in lines:
         m = re.match(r"^id([ \t]*:[ \t]*)(?:(['\"])([^'\"\n]*?)\2|([^'\"\n#]*?))([ \t]*(?:#[^\n]*)?)(\n?)$", line)
         if m:
+            sep = m.group(1)
+            if not sep.endswith((" ", "\t")):
+                sep = sep + " "
             quote = m.group(2) or ""
-            out.append(f"id{m.group(1)}{quote}{new_id}{quote}{m.group(5)}{m.group(6)}")
+            out.append(f"id{sep}{quote}{new_id}{quote}{m.group(5)}{m.group(6)}")
             replaced = True
         else:
             out.append(line)
