@@ -49,7 +49,7 @@ try:
         validate_note_id,
     )
 except ImportError:
-    __version__ = "0.3.0"
+    __version__ = "0.3.1"
     from embeddings import (
         EmbeddingError,
         embedding_index_status,

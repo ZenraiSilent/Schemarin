@@ -3,15 +3,15 @@ requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "schemarin"
-version = "0.3.0"
+name = "schemarin-tui"
+version = "0.3.1"
 description = "TUI Knowledge Graph and Epistemic Note Management System"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    {name = "ZenraiSilent", email = "281561033+ZenraiSilent@users.noreply.github.com"}
+    {name = "ZenraiSilent"}
 ]
 keywords = [
     "pkm",
@@ -68,10 +68,12 @@ test = [
 Homepage = "https://github.com/ZenraiSilent/Schemarin"
 Repository = "https://github.com/ZenraiSilent/Schemarin"
 Issues = "https://github.com/ZenraiSilent/Schemarin/issues"
-Changelog = "https://github.com/ZenraiSilent/Schemarin/blob/HEAD/CHANGELOG.md"
+Changelog = "https://github.com/ZenraiSilent/Schemarin/blob/main/CHANGELOG.md"
+Funding = "https://github.com/sponsors/ZenraiSilent"
 
 [project.scripts]
 schemarin = "schemarin.cli:main"
+schemarin-tui = "schemarin.cli:main"
 
 [tool.setuptools]
 packages = ["schemarin"]

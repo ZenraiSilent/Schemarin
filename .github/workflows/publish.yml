@@ -1,0 +1,171 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish_testpypi:
+        description: "Publish built distributions to TestPyPI (requires testpypi Trusted Publisher)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Validate Distributions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build & check tools
+        run: python -m pip install --upgrade pip build "twine>=6.1"
+
+      - name: Verify release tag matches package version
+        if: github.event_name == 'release'
+        run: |
+          python - <<'EOF'
+          import os, pathlib, tomllib
+          import schemarin
+
+          tag = os.environ.get("GITHUB_REF_NAME", "").strip()
+          tag_ver = tag[1:] if tag.startswith("v") else tag
+          pyproject = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          pkg_ver = pyproject["project"]["version"]
+          assert pkg_ver == schemarin.__version__, f"Version mismatch: pyproject={pkg_ver} vs __init__={schemarin.__version__}"
+          assert tag_ver == pkg_ver, f"Release tag '{tag}' does not match pyproject.toml version '{pkg_ver}'"
+          print(f"Release tag '{tag}' matches version '{pkg_ver}'.")
+          EOF
+
+      - name: Build sdist and wheel
+        run: python -W error::DeprecationWarning -m build
+
+      - name: Validate distribution metadata (PyPI rendering)
+        run: twine check --strict dist/*
+
+      - name: Audit wheel contents
+        run: |
+          python - <<'EOF'
+          import glob, sys, zipfile
+
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) == 1, f"Expected 1 wheel, found: {wheels}"
+          with zipfile.ZipFile(wheels[0]) as zf:
+              names = zf.namelist()
+
+          print("Wheel files count:", len(names))
+          assert "schemarin/vault.tcss" in names, "Missing schemarin/vault.tcss in wheel!"
+          py_mods = [n for n in names if n.startswith("schemarin/") and n.endswith(".py")]
+          assert len(py_mods) >= 14, f"Expected >= 14 Python modules in schemarin/, found {len(py_mods)}: {py_mods}"
+
+          forbidden_prefixes = ("tests/", "docs/", ".github/", ".schemarin/")
+          forbidden_top = {"app.py", "ai.py", "graph.py", "history.py", "model.py", "monkey_patches.py", "vault.tcss"}
+          for name in names:
+              if name.startswith(forbidden_prefixes):
+                  sys.exit(f"Forbidden path packaged in wheel: {name}")
+              if name in forbidden_top:
+                  sys.exit(f"Root forwarding shim leaked into wheel top-level: {name}")
+
+          print("Wheel audit PASSED.")
+          EOF
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+  verify-wheel:
+    name: Smoke-Test Built Wheel (Isolated)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: /tmp/schemarin-dist
+
+      - name: Install wheel in clean venv outside repo & smoke-test
+        working-directory: /tmp
+        run: |
+          python -m venv /tmp/schemarin-venv
+          /tmp/schemarin-venv/bin/pip install --upgrade pip
+          /tmp/schemarin-venv/bin/pip install /tmp/schemarin-dist/*.whl
+
+          # Verify both console entry points
+          /tmp/schemarin-venv/bin/schemarin --help > /dev/null
+          /tmp/schemarin-venv/bin/schemarin-tui --help > /dev/null
+          V1="$(/tmp/schemarin-venv/bin/schemarin --version)"
+          V2="$(/tmp/schemarin-venv/bin/schemarin-tui --version)"
+          echo "CLI versions: '$V1' / '$V2'"
+          test "$V1" = "$V2"
+
+          # Verify MCP config generation & packaged TCSS resource
+          /tmp/schemarin-venv/bin/schemarin mcp --print-config | /tmp/schemarin-venv/bin/python -c "import json, sys; cfg = json.load(sys.stdin); assert 'mcpServers' in cfg"
+          /tmp/schemarin-venv/bin/python - <<'EOF'
+          import importlib.resources as res
+          import schemarin
+          from schemarin.app import VaultApp
+
+          tcss = res.files("schemarin").joinpath("vault.tcss")
+          assert tcss.is_file(), "schemarin/vault.tcss is not accessible from installed wheel!"
+          assert len(tcss.read_text(encoding="utf-8")) > 100
+          print(f"Isolated wheel import & TCSS verification PASSED (schemarin {schemarin.__version__}).")
+          EOF
+
+  publish-testpypi:
+    name: Publish to TestPyPI (Manual Dry-Run)
+    needs: [build, verify-wheel]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_testpypi == true
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/schemarin-tui
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: [build, verify-wheel]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/schemarin-tui
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

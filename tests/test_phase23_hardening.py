@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import urllib.error
 import unittest.mock
@@ -372,9 +373,14 @@ def test_bug18_cli_ascii_version_and_modals_reexports():
     cli_src = (Path(__file__).resolve().parent.parent / "schemarin" / "cli.py").read_text(encoding="utf-8")
     assert "✔" not in cli_src and "✘" not in cli_src
 
-    assert schemarin.__version__ == "0.3.0"
+    pyproject_text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    ver_match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', pyproject_text)
+    assert ver_match is not None
+    expected_version = ver_match.group(1)
+
+    assert schemarin.__version__ == expected_version
     code, out, _err = run_cli_in_process(["--version"])
-    assert code == 0 and "0.3.0" in out
+    assert code == 0 and expected_version in out
 
     for cls_name in (
         "NewNoteModal",

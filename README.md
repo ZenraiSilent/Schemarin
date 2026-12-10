@@ -3,9 +3,9 @@
 <div align="center">
 
 [![CI](https://github.com/ZenraiSilent/Schemarin/actions/workflows/ci.yml/badge.svg)](https://github.com/ZenraiSilent/Schemarin/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0-teal.svg)](CHANGELOG.md)
+[![PyPI](https://img.shields.io/pypi/v/schemarin-tui.svg)](https://pypi.org/project/schemarin-tui/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://github.com/ZenraiSilent/Schemarin/blob/main/LICENSE)
 
 **Local-first Markdown notes with typed links, confidence decay, a 2D Braille graph TUI, and a quarantined MCP server.**
 
@@ -27,12 +27,12 @@
 
 | Home Dashboard & Activity Heatmap | 2D Unicode Braille Graph |
 |:---:|:---:|
-| ![Schemarin Home Dashboard](docs/screenshots/home.png) | ![Schemarin 2D Braille Graph](docs/screenshots/graph.png) |
+| ![Schemarin Home Dashboard](https://raw.githubusercontent.com/ZenraiSilent/Schemarin/main/docs/screenshots/home.png) | ![Schemarin 2D Braille Graph](https://raw.githubusercontent.com/ZenraiSilent/Schemarin/main/docs/screenshots/graph.png) |
 
 <details>
 <summary>Notes View &amp; Staging Review Bar</summary>
 
-![Schemarin Notes & Staging Queue Bar](docs/screenshots/notes-staging.png)
+![Schemarin Notes & Staging Queue Bar](https://raw.githubusercontent.com/ZenraiSilent/Schemarin/main/docs/screenshots/notes-staging.png)
 
 </details>
 
@@ -43,23 +43,28 @@
 Requires Python **3.10+** (tested on **3.10–3.15**) across Linux, macOS, and Windows (Windows Terminal / PowerShell recommended).
 
 ```bash
-git clone https://github.com/ZenraiSilent/Schemarin.git
-cd Schemarin
-pip install -e .
+# Try instantly without installing (opens built-in 15-note Guide Sandbox)
+uvx schemarin-tui
+
+# Install globally as an isolated CLI tool (recommended)
+pipx install schemarin-tui
 schemarin
+
+# Or install via pip
+pip install schemarin-tui
+
+# Optional accelerated graph layout (NumPy + SciPy cKDTree)
+pip install "schemarin-tui[physics]"
 ```
 
 On first launch, `schemarin` opens the built-in 15-note **Schemarin Guide** sandbox so you can explore the Home dashboard, Braille graph, staging review bar, and Markdown editor without touching your own folders. You can also switch to the **Holiday Diary** sandbox or create/open your own vault from the top-left `▾ Vault` menu.
 
 ```bash
-# Install isolated globally with pipx
-pipx install .
-
-# Optional accelerated graph layout (NumPy + SciPy cKDTree)
-pip install -e ".[physics]"
-
-# Full extras + test runner
+# Development / from-source install
+git clone https://github.com/ZenraiSilent/Schemarin.git
+cd Schemarin
 pip install -e ".[all,test]"
+schemarin
 ```
 
 ---
@@ -146,6 +151,19 @@ schemarin mcp --vault /path/to/my-vault
 
 # Strict read-only mode (disables stage_note)
 schemarin mcp --vault /path/to/my-vault --read-only
+```
+
+Zero-clone `mcpServers` config using `uvx`:
+
+```json
+{
+  "mcpServers": {
+    "schemarin": {
+      "command": "uvx",
+      "args": ["schemarin-tui", "mcp", "--vault", "/path/to/my-vault"]
+    }
+  }
+}
 ```
 
 - **Tools:** `search_vault`, `read_note`, `list_notes`, `get_neighborhood`, `vault_health`, `list_staging`, `stage_note` (disabled in `--read-only`), `preview_refactor`
@@ -298,16 +316,20 @@ Core parsing, search, history, refactoring, embeddings, AI transport, and MCP to
 
 ```text
 Schemarin/
-├── pyproject.toml                # PEP 621 packaging metadata (v0.3.0) & console script
+├── pyproject.toml                # PEP 621/639 packaging metadata (schemarin-tui v0.3.1) & console scripts
 ├── CHANGELOG.md                  # Release notes
 ├── README.md                     # Project overview, screenshots & CLI/MCP docs
 ├── AGENTS.md                     # Local engineering & UI style guardrails
-├── .github/workflows/ci.yml      # GitHub Actions CI (Python 3.10-3.15, Linux + Windows)
+├── .github/
+│   ├── FUNDING.yml               # GitHub Sponsors configuration
+│   └── workflows/
+│       ├── ci.yml                # GitHub Actions CI (Python 3.10-3.15, Linux + Windows)
+│       └── publish.yml           # OIDC Trusted Publishing to PyPI / TestPyPI
 ├── ai.py / app.py / graph.py / history.py / model.py / monkey_patches.py  # Root import shims
 ├── vault.tcss                    # Root stylesheet mirror (SHA256-identical to schemarin/vault.tcss)
 ├── docs/screenshots/             # README screenshots (excluded from installed Python package)
 ├── schemarin/                    # Python package
-│   ├── __init__.py               # Package version (__version__ = "0.3.0") & public API
+│   ├── __init__.py               # Package version (__version__ = "0.3.1") & public API
 │   ├── model.py                  # Note schema, code-safe parser, FTS5, exporters, vault profiles
 │   ├── templates.py              # Built-in Guide, Holiday Diary & Starter vault templates
 │   ├── text_utils.py             # Multilingual grapheme, cell-width alignment, wrapping & Markdown
@@ -331,7 +353,7 @@ Schemarin/
 
 ## Testing
 
-The automated test suite isolates itself from `~/.schemarin` via [`tests/conftest.py`](tests/conftest.py) and exercises headless Textual screens, CLI JSON contracts, MCP quarantining, refactoring, embeddings, and multilingual rendering:
+The automated test suite isolates itself from `~/.schemarin` via [`tests/conftest.py`](https://github.com/ZenraiSilent/Schemarin/blob/main/tests/conftest.py) and exercises headless Textual screens, CLI JSON contracts, MCP quarantining, refactoring, embeddings, and multilingual rendering:
 
 ```bash
 pip install -e ".[test]"
@@ -342,4 +364,4 @@ pytest -q --tb=short
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright © 2026 ZenraiSilent.
+Released under the [MIT License](https://github.com/ZenraiSilent/Schemarin/blob/main/LICENSE). Copyright © 2026 ZenraiSilent.

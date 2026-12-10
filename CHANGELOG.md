@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [0.3.1] — 2026-12-10
+
+### Added
+- **PyPI Distribution (`schemarin-tui`) & Dual CLI Entry Points (`pyproject.toml`)**:
+  - Packaged for PyPI under distribution name `schemarin-tui` (preserving the `schemarin` Python import package) with both `schemarin` and `schemarin-tui` console scripts for zero-flag `uvx schemarin-tui`, `pipx install schemarin-tui`, and `pip install schemarin-tui` installs.
+  - Added `Funding` project metadata (`https://github.com/sponsors/ZenraiSilent`) matching `.github/FUNDING.yml`.
+- **Automated OIDC Trusted Publishing Workflow (`.github/workflows/publish.yml`)**:
+  - Added tokenless GitHub Actions release pipeline triggered on published GitHub Releases (with optional TestPyPI dry-run via `workflow_dispatch`), enforcing tag/version parity, `twine check --strict`, wheel content auditing, and isolated `/tmp` venv smoke tests outside the repository tree.
+
+### Changed
+- **PyPI-Compatible README (`README.md`)**: Switched embedded screenshots and repository document links to absolute GitHub URLs so images and links render cleanly on both GitHub and PyPI, and expanded Quickstart and Safe MCP sections with `uvx`, `pipx`, and `pip` examples.
+
+---
+
 ## [0.3.0] — 2026-11-21
 
 ### Added

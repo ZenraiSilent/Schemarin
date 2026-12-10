@@ -193,7 +193,7 @@ class TestPackagingAndMetadata:
 
         assert "project" in pyproject, "pyproject.toml must declare [project]"
         proj = pyproject["project"]
-        assert proj.get("name") == "schemarin"
+        assert proj.get("name") == "schemarin-tui"
         assert "version" in proj, "Project version must be specified"
         assert proj.get("requires-python") in (">=3.10", ">=3.11", ">=3.12")
 
@@ -211,6 +211,8 @@ class TestPackagingAndMetadata:
         scripts = pyproject.get("project", {}).get("scripts", {})
         assert "schemarin" in scripts, "[project.scripts] must define 'schemarin'"
         assert scripts["schemarin"] == "schemarin.cli:main"
+        assert "schemarin-tui" in scripts, "[project.scripts] must define 'schemarin-tui'"
+        assert scripts["schemarin-tui"] == "schemarin.cli:main"
 
     def test_package_structure_and_root_shims(self):
         """Verify root shims forward imports to schemarin without breaking legacy scripts."""
